@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Back Market</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bm-yellow: #DCF53D;
+            --bm-black: #131313;
+            --bm-white: #FFFFFF;
+            --bm-bg-light: #F5F6F7;
+            --bm-text-gray: #595959;
+            --bm-border: #E5E7EB;
+            --bm-purple: #E3D3FA;
+            --bm-green: #00965E;
+            --font-serif: 'Fraunces', serif;
+            --font-sans: 'Inter', sans-serif;
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: var(--font-sans);
+            -webkit-font-smoothing: antialiased;
+        }
+        html, body {
+            background-color: var(--bm-white);
+            color: var(--bm-black);
+            font-size: 14px;
+            overflow-x: hidden;
+            width: 100%;
+            height: 100%;
+        }
+        .app-view { display: none; }
+        .app-view.active { display: block; }
+        #loadingOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #ffffff;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+            gap: 20px;
+        }
+        #loadingOverlay.visible { opacity: 1; pointer-events: auto; }
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--bm-bg-light);
+            border-top: 4px solid var(--bm-black);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        #loadingText {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--bm-black);
+            text-align: center;
+            padding: 0 20px;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .top-banner-container {
+            background-color: var(--bm-yellow);
+            color: var(--bm-black);
+            height: 38px;
+            display: flex;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .marquee {
+            display: flex;
+            width: 100%;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+        .marquee-content {
+            display: inline-block;
+            animation: marquee-effect 12s linear infinite;
+            font-size: 12px;
+            font-weight: 700;
+            padding-right: 50px;
+        }
+        @keyframes marquee-effect { 0% { transform: translate3d(0, 0, 0); } 100% { transform: translate3d(-100%, 0, 0); } }
+        .close-banner-btn {
+            position: absolute;
+            right: 0;
+            top: 0;
+            height: 100%;
+            width: 36px;
+            background-color: var(--bm-yellow);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            z-index: 5;
+            box-shadow: -10px 0 10px var(--bm-yellow);
+        }
+        header {
+            padding: 12px 16px;
+            background: var(--bm-white);
+            border-bottom: 1px solid var(--bm-border);
+            position: sticky;
+            top: 0;
+            z-index: 90;
+        }
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .burger-menu {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            cursor: pointer;
+            padding: 4px;
+        }
+        .burger-menu span {
+            display: block;
+            width: 20px;
+            height: 2px;
+            background-color: var(--bm-black);
+        }
+        .logo-img {
+            height: 48px;
+            max-width: 190px;
+            display: block;
+            object-fit: contain;
+            margin-left: 10px;
+            cursor: pointer;
+        }
+        .header-icons {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .header-icons a, .cart-icon-btn {
+            color: var(--bm-black);
+            display: flex;
+            align-items: center;
+            text-decoration: none;
+            background: none;
+            border: none;
+            cursor: pointer;
+            position: relative;
+        }
+        .header-icons svg {
+            width: 24px;
+            height: 24px;
+            fill: none;
+            stroke: var(--bm-black);
+            stroke-width: 2;
+        }
+        .cart-badge {
+            position: absolute;
+            top: -4px;
+            right: -6px;
+            background-color: #EA001B;
+            color: white;
+            font-size: 10px;
+            font-weight: 800;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .search-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            position: relative;
+        }
+        .btn-resell {
+            border: 1.5px solid var(--bm-black);
+            background: var(--bm-white);
+            color: var(--bm-black);
+            padding: 0 14px;
+            height: 40px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .search-bar-container {
+            flex: 1;
+            position: relative;
+        }
+        .search-bar-container input {
+            width: 100%;
+            height: 40px;
+            background-color: var(--bm-bg-light);
+            border: none;
+            padding: 0 12px 0 38px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+        .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 16px;
+            height: 16px;
+            stroke: var(--bm-black);
+            stroke-width: 2.5;
+            fill: none;
+        }
+        .search-suggestions {
+            position: absolute;
+            top: 44px;
+            left: 0;
+            width: 100%;
+            background: var(--bm-white);
+            border: 1px solid var(--bm-border);
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            z-index: 100;
+            display: none;
+        }
+        .search-suggestions.active { display: block; }
+        .suggestion-item {
+            display: flex;
+            align-items: center;
+            padding: 10px 14px;
+            gap: 12px;
+            cursor: pointer;
+            border-bottom: 1px solid var(--bm-bg-light);
+        }
+        .suggestion-item:last-child { border-bottom: none; }
+        .suggestion-item:hover { background: var(--bm-bg-light); }
+        .suggestion-item img { width: 36px; height: 36px; object-fit: contain; }
+        .suggestion-info h4 { font-size: 13px; font-weight: 700; }
+        .suggestion-info p { font-size: 11px; color: var(--bm-text-gray); }
+        .product-page-body {
+            background-color: var(--bm-white);
+            padding-bottom: 40px;
+        }
+        .gallery-wrap {
+            position: relative;
+            background: var(--bm-white);
+            padding: 20px 0;
+        }
+        .gallery-scroller {
+            display: flex;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            scrollbar-width: none;
+        }
+        .gallery-scroller::-webkit-scrollbar { display: none; }
+        .gallery-slide {
+            width: 100%;
+            flex-shrink: 0;
+            scroll-snap-align: start;
+            display: flex;
+            justify-content: center;
+            padding: 0 20px;
+        }
+        .gallery-slide img {
+            max-width: 100%;
+            height: 280px;
+            object-fit: contain;
+        }
+        .heart-action-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: white;
+            border: 1px solid var(--bm-border);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 10;
+        }
+        .heart-action-btn svg {
+            width: 20px;
+            height: 20px;
+            fill: none;
+            stroke: var(--bm-black);
+            stroke-width: 2;
+            transition: all 0.2s;
+        }
+        .heart-action-btn.active svg { fill: #EA001B; stroke: #EA001B; }
+        .details-padding-block { padding: 16px; }
+        .prod-main-title { font-size: 24px; font-weight: 800; letter-spacing: -0.5px; }
+        .prod-sub-specs { font-size: 13px; color: var(--bm-text-gray); margin-top: 4px; }
+        .rating-block { display: flex; align-items: center; gap: 4px; margin-top: 8px; font-size: 13px; font-weight: 600; }
+        .rating-star { color: #FFB800; font-size: 16px; }
+        .rating-count { color: var(--bm-text-gray); font-weight: 400; text-decoration: underline; }
+        .main-buy-button {
+            width: 100%;
+            background: var(--bm-green);
+            color: white;
+            border: none;
+            height: 52px;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            margin: 20px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+        }
+        .main-buy-button.disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+        .info-purple-row {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin: 15px 0;
+        }
+        .info-purple-card {
+            background: #F8F5FE;
+            padding: 14px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .selection-group-wrap { margin-top: 24px; }
+        .selection-group-image {
+            width: 100%;
+            height: auto;
+            display: block;
+            margin-bottom: 12px;
+        }
+        .ui-choice-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 24px;
+        }
+        .ui-choice-box {
+            border: 1.5px solid var(--bm-border);
+            border-radius: 10px;
+            padding: 12px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .ui-choice-box.selected { border-color: var(--bm-black); background: #FAF9F6; }
+        .ui-choice-box.disabled { background: #F5F5F7; opacity: 0.45; cursor: not-allowed; }
+        .ui-choice-box .title { font-weight: 700; font-size: 13px; }
+        .ui-choice-box .sub { font-size: 11px; color: var(--bm-text-gray); margin-top: 2px; }
+        .bm-modal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 500;
+            display: none;
+            align-items: flex-end;
+        }
+        .bm-modal.open { display: flex; }
+        .bm-modal-content {
+            background: white;
+            width: 100%;
+            max-height: 85%;
+            border-radius: 16px 16px 0 0;
+            overflow-y: auto;
+            padding: 20px;
+            position: relative;
+        }
+        .modal-close-cross {
+            position: absolute;
+            top: 20px; right: 20px;
+            font-size: 18px; font-weight: 800; cursor: pointer;
+        }
+        .modal-main-title { font-size: 18px; font-weight: 800; margin-bottom: 20px; padding-right: 30px; }
+        .modal-item-row { display: flex; gap: 14px; margin-bottom: 20px; }
+        .modal-item-icon { font-size: 20px; flex-shrink: 0; }
+        .modal-item-text h4 { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+        .modal-item-text p { font-size: 13px; color: var(--bm-text-gray); line-height: 1.4; }
+        .long-specs-article {
+            background: var(--bm-bg-light);
+            padding: 24px 16px;
+            margin-top: 24px;
+            border-radius: 12px;
+        }
+        .long-specs-article h3 { font-size: 15px; font-weight: 800; margin-bottom: 10px; }
+        .long-specs-article p { font-size: 13px; color: var(--bm-text-gray); line-height: 1.5; margin-bottom: 14px; text-align: justify; }
+        .menu-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.4);
+            z-index: 95;
+            display: none;
+        }
+        .menu-overlay.open { display: block; }
+        .menu-drawer {
+            position: fixed;
+            top: 0;
+            left: -100%;
+            width: 85%;
+            max-width: 340px;
+            height: 100%;
+            background-color: var(--bm-white);
+            z-index: 100;
+            box-shadow: 4px 0 20px rgba(0,0,0,0.15);
+            transition: left 0.3s ease;
+            display: flex;
+            flex-direction: column;
+        }
+        .menu-drawer.open { left: 0; }
+        .cart-drawer {
+            position: fixed;
+            top: 0;
+            right: -100%;
+            width: 100%;
+            max-width: 420px;
+            height: 100%;
+            background-color: var(--bm-white);
+            z-index: 100;
+            box-shadow: -4px 0 20px rgba(0,0,0,0.15);
+            transition: right 0.3s ease;
+            display: flex;
+            flex-direction: column;
+        }
+        .cart-drawer.open { right: 0; }
+        .drawer-header {
+            padding: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--bm-border);
+            background-color: var(--bm-white);
+        }
+        .close-drawer {
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .drawer-content {
+            overflow-y: auto;
+            flex: 1;
+            background-color: var(--bm-white);
+        }
+        .cart-view {
+            display: none;
+            width: 100%;
+            height: 100%;
+            background-color: var(--bm-white);
+        }
+        .cart-view.active { display: block; }
+        .cart-view img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        .cart-action-trigger {
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+            background-color: var(--bm-white);
+        }
+        .drawer-section-title {
+            padding: 12px 16px;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--bm-text-gray);
+            text-transform: uppercase;
+        }
+        .drawer-link {
+            display: block;
+            padding: 14px 16px;
+            color: var(--bm-black);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 15px;
+        }
+        .hero-carousel-section {
+            background-color: var(--bm-white);
+            width: 100%;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .carousel-swipe-container {
+            width: 100%;
+            overflow-x: auto;
+            display: flex;
+            scroll-snap-type: x mandatory;
+            scroll-behavior: smooth;
+            -webkit-overflow-scrolling: touch;
+        }
+        .carousel-swipe-container::-webkit-scrollbar { display: none; }
+        .carousel-swipe-slide {
+            width: 100%;
+            flex-shrink: 0;
+            scroll-snap-align: start;
+        }
+        .carousel-swipe-slide a {
+            display: block;
+            width: 100%;
+        }
+        .carousel-swipe-slide img {
+            width: 100%;
+            height: auto;
+            display: block;
+            object-fit: cover;
+        }
+        .dots-container {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            padding: 14px 0;
+            background: var(--bm-white);
+            width: 100%;
+        }
+        .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            border: 1px solid var(--bm-black);
+            transition: background-color 0.2s;
+        }
+        .dot.active { background-color: var(--bm-black); }
+        .full-width-banner-img {
+            width: 100%;
+            display: block;
+            margin: 0;
+            padding: 0;
+            background-color: var(--bm-white);
+        }
+        .full-width-banner-img img {
+            width: 100%;
+            height: auto;
+            display: block;
+            object-fit: cover;
+        }
+        .section-title {
+            padding: 24px 16px 12px 16px;
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background-color: var(--bm-white);
+        }
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            padding: 0 16px;
+            background-color: var(--bm-white);
+        }
+        .product-card {
+            display: block;
+            width: 100%;
+            border-radius: 12px;
+            overflow: hidden;
+            text-decoration: none;
+            background-color: var(--bm-bg-light);
+            cursor: pointer;
+        }
+        .product-card img {
+            width: 100%;
+            height: auto;
+            display: block;
+            object-fit: cover;
+        }
+        .purple-banner {
+            background-color: var(--bm-purple);
+            margin: 24px 16px;
+            padding: 24px 16px;
+            border-radius: 12px;
+            text-align: center;
+        }
+        .purple-banner h3 {
+            font-size: 18px;
+            font-weight: 800;
+            margin-bottom: 8px;
+            line-height: 1.3;
+            color: var(--bm-black);
+        }
+        .purple-banner p {
+            font-size: 13px;
+            color: #4A4A4A;
+            margin-bottom: 16px;
+            line-height: 1.5;
+        }
+        .btn-black {
+            background-color: var(--bm-black);
+            color: var(--bm-white);
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .faq-section {
+            padding: 0 16px 24px 16px;
+            background-color: var(--bm-white);
+        }
+        .faq-main-title {
+            font-family: var(--font-serif);
+            font-size: 22px;
+            text-align: center;
+            font-weight: 700;
+            margin: 28px 0 16px 0;
+        }
+        .faq-box {
+            border-bottom: 1px solid var(--bm-border);
+            padding: 16px 0;
+        }
+        .faq-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .faq-body {
+            margin-top: 8px;
+            font-size: 13px;
+            color: var(--bm-text-gray);
+            line-height: 1.4;
+            display: none;
+        }
+        .faq-box.active .faq-body { display: block; }
+        .faq-chevron {
+            width: 14px;
+            height: 14px;
+            transition: transform 0.2s;
+        }
+        .faq-box.active .faq-chevron { transform: rotate(180deg); }
+        footer {
+            background-color: var(--bm-bg-light);
+            padding: 32px 16px;
+            border-top: 1px solid var(--bm-border);
+            margin: 0;
+        }
+        .footer-co2 {
+            font-family: var(--font-serif);
+            font-size: 18px;
+            font-weight: 700;
+            line-height: 1.3;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--bm-border);
+        }
+        .footer-links {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        .footer-links a {
+            color: var(--bm-black);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+        }
+        .footer-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 16px;
+            border-top: 1px solid var(--bm-border);
+            font-size: 12px;
+            color: var(--bm-text-gray);
+        }
+        .lang-btn {
+            border: 1.5px solid var(--bm-black);
+            background: var(--bm-white);
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+        }
+        .cse-banner {
+            background: linear-gradient(145deg, #0b0b0b, #1c1c1c);
+            color: white;
+            padding: 24px 20px;
+            margin: 20px 16px;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.25);
+            border: 1px solid rgba(255,255,255,0.06);
+        }
+        .cse-banner h2 {
+            font-size: 22px;
+            font-weight: 900;
+            letter-spacing: -0.3px;
+            margin-bottom: 4px;
+        }
+        .cse-banner h2 span {
+            background: var(--bm-yellow);
+            color: #000;
+            padding: 0 14px;
+            border-radius: 40px;
+            display: inline-block;
+        }
+        .cse-banner .subtitle {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--bm-yellow);
+            margin: 6px 0 10px;
+        }
+        .cse-banner p {
+            font-size: 13px;
+            opacity: 0.85;
+            margin: 4px 0 14px;
+            max-width: 500px;
+            line-height: 1.5;
+        }
+        .enterprise-list {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px 12px;
+            margin: 6px 0 14px;
+        }
+        .enterprise-list span {
+            background: rgba(255,255,255,0.07);
+            padding: 6px 18px;
+            border-radius: 40px;
+            font-size: 12px;
+            font-weight: 600;
+            border: 1px solid rgba(255,255,255,0.08);
+            letter-spacing: 0.2px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .enterprise-list span:hover {
+            background: rgba(255,255,255,0.15);
+        }
+        .enterprise-list span.active {
+            background: var(--bm-yellow);
+            color: #000;
+            border-color: var(--bm-yellow);
+        }
+        .btn-cse {
+            background: var(--bm-yellow);
+            color: #000;
+            font-weight: 800;
+            padding: 12px 36px;
+            border-radius: 50px;
+            border: none;
+            font-size: 15px;
+            cursor: pointer;
+            margin-top: 4px;
+            transition: 0.2s;
+            box-shadow: 0 4px 12px rgba(220, 245, 61, 0.25);
+        }
+        .btn-cse:hover { transform: scale(1.03); background: #eaff4a; }
+        .product-highlight-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            padding: 0 16px 16px;
+        }
+        .product-highlight-card {
+            background: var(--bm-bg-light);
+            border-radius: 16px;
+            padding: 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.2s;
+            border: 1px solid transparent;
+            position: relative;
+        }
+        .product-highlight-card:hover { border-color: var(--bm-black); }
+        .product-highlight-card img {
+            width: 100%;
+            max-height: 140px;
+            object-fit: contain;
+            margin-bottom: 8px;
+        }
+        .product-highlight-card .name {
+            font-weight: 800;
+            font-size: 15px;
+        }
+        .product-highlight-card .price {
+            font-weight: 700;
+            color: var(--bm-green);
+            font-size: 16px;
+            margin-top: 4px;
+        }
+        .product-highlight-card .old-price {
+            font-size: 13px;
+            color: #999;
+            text-decoration: line-through;
+            margin-left: 6px;
+            font-weight: 400;
+        }
+        .product-highlight-card .tag {
+            font-size: 10px;
+            background: var(--bm-yellow);
+            padding: 2px 10px;
+            border-radius: 30px;
+            font-weight: 700;
+            display: inline-block;
+            margin-top: 4px;
+        }
+        .cse-blocked {
+            background: #f8f8f8;
+            border: 2px dashed #ccc;
+            border-radius: 16px;
+            padding: 30px 20px;
+            text-align: center;
+            margin: 16px;
+            color: #333;
+        }
+        .cse-blocked strong {
+            color: #d00;
+            font-size: 16px;
+        }
+        .cse-blocked .sub {
+            font-size: 13px;
+            color: #666;
+            margin-top: 6px;
+        }
+        .promo-active-badge {
+            background: #00a651;
+            color: white;
+            font-weight: 800;
+            padding: 8px 16px;
+            border-radius: 40px;
+            display: inline-block;
+            margin: 10px 0;
+            font-size: 14px;
+            letter-spacing: 0.5px;
+        }
+        .product-highlight-card.disabled-card {
+            opacity: 0.5;
+            pointer-events: none;
+            filter: grayscale(0.5);
+        }
+    </style>
+</head>
+<body>
+
+<div id="loadingOverlay">
+    <div class="spinner"></div>
+    <div id="loadingText">Chargement...</div>
+</div>
+
+<div class="top-banner-container" id="topBanner">
+    <div class="marquee">
+        <span class="marquee-content">Retour gratuit sous 30 jours. 12 mois de garantie commerciales. 📦 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Retour gratuit sous 30 jours. 12 mois de garantie commerciales. 📦</span>
+    </div>
+    <div class="close-banner-btn" id="closeBanner">✕</div>
+</div>
+
+<div class="menu-overlay" id="menuOverlay"></div>
+
+<div class="menu-drawer" id="menuDrawer">
+    <div class="drawer-header">
+        <span style="font-weight: 800; font-size: 16px;">Navigation</span>
+        <span class="close-drawer" id="closeDrawer">✕</span>
+    </div>
+    <div class="drawer-content">
+        <div class="drawer-section-title">Produits</div>
+        <a href="#" onclick="openProductPage('iphone17'); closeAllMenus(); return false;" class="drawer-link">iPhone 17</a>
+        <a href="#" onclick="openProductPage('iphone17pro'); closeAllMenus(); return false;" class="drawer-link">iPhone 17 Pro</a>
+        <a href="#" class="drawer-link">Bons Plans</a>
+    </div>
+</div>
+
+<div class="cart-drawer" id="cartDrawer">
+    <div class="drawer-header">
+        <span style="font-weight: 800; font-size: 16px;">Mon Panier</span>
+        <span class="close-drawer" id="closeCart">✕</span>
+    </div>
+    <div class="drawer-content">
+        <div class="cart-view active" id="cartEmptyView">
+            <div class="cart-action-trigger" id="emptyCartClick">
+                <img src="https://i.ibb.co/Tq8Wcyck/IMG-8973.jpg" alt="Panier Vide">
+            </div>
+        </div>
+        <div class="cart-view" id="cartFullView">
+            <div class="cart-action-trigger" id="fullCartClick">
+                <img src="https://i.ibb.co/PzCm1m3t/IMG-8975.jpg" alt="Panier avec article">
+            </div>
+        </div>
+    </div>
+</div>
+
+<header>
+    <div class="header-top">
+        <div class="burger-menu" id="openDrawer">
+            <span></span><span></span><span></span>
+        </div>
+        <img src="https://i.ibb.co/HpBwgS7W/IMG-8952.jpg" alt="Logo" class="logo-img" id="mainLogoHome">
+        <div class="header-icons">
+            <a href="#">
+                <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </a>
+            <button class="cart-icon-btn" id="openCart">
+                <span class="cart-badge" id="cartCounter" style="display: none;">0</span>
+                <svg viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+            </button>
+        </div>
+    </div>
+    <div class="search-row">
+        <a href="#" class="btn-resell">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="3"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+            Revendre
+        </a>
+        <div class="search-bar-container">
+            <svg class="search-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="searchInputField" placeholder="Que cherchez-vous ?" autocomplete="off">
+        </div>
+        <div class="search-suggestions" id="searchDropDown">
+            <div class="suggestion-item" onclick="openProductPage('iphone17')">
+                <img src="https://i.ibb.co/1GC4vhNN/IMG-7518.jpg" alt="iPhone 17">
+                <div class="suggestion-info">
+                    <h4>iPhone 17</h4>
+                    <p>Dès 99,99 € • État Neuf</p>
+                </div>
+            </div>
+            <div class="suggestion-item" onclick="openProductPage('iphone17pro')">
+                <img src="https://i.ibb.co/cGkxx6z/IMG-9005.jpg" alt="iPhone 17 Pro">
+                <div class="suggestion-info">
+                    <h4>iPhone 17 Pro</h4>
+                    <p>Dès 119,99 € • Édition Titane</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+
+<div id="viewHomePage" class="app-view active">
+    <section class="hero-carousel-section">
+        <div class="carousel-swipe-container" id="swipeContainer">
+            <div class="carousel-swipe-slide">
+                <a href="#"><img src="https://i.ibb.co/7N6F25h3/IMG-8961.jpg" alt="Slide 1"></a>
+            </div>
+            <div class="carousel-swipe-slide">
+                <a href="#"><img src="https://i.ibb.co/B5KmRwtK/IMG-8962.jpg" alt="Slide 2"></a>
+            </div>
+            <div class="carousel-swipe-slide">
+                <a href="#"><img src="https://i.ibb.co/CpTMk5vd/IMG-8964.jpg" alt="Slide 3"></a>
+            </div>
+        </div>
+        <div class="dots-container">
+            <span class="dot active"></span>
+            <span class="dot"></span>
+            <span class="dot"></span>
+        </div>
+    </section>
+
+    <div class="full-width-banner-img">
+        <img src="https://i.ibb.co/HpxtKH6q/IMG-7417.webp" alt="Offre Reconditionné">
+    </div>
+
+    <div class="cse-banner">
+        <h2>BACK MARKET <span>X</span> CSE ENTREPRISE</h2>
+        <div class="subtitle">Offre Partenaire Réservée aux Grandes Entreprises</div>
+        <p>Sélectionnez votre entreprise pour débloquer les tarifs exclusifs CSE.</p>
+        <div class="enterprise-list" id="enterpriseList">
+            <span data-enterprise="Google" onclick="selectEnterprise(this)">Google</span>
+            <span data-enterprise="Sanofi" onclick="selectEnterprise(this)">Sanofi</span>
+            <span data-enterprise="Meta" onclick="selectEnterprise(this)">Meta</span>
+            <span data-enterprise="JP Morgan" onclick="selectEnterprise(this)">JP Morgan</span>
+            <span data-enterprise="LVMH" onclick="selectEnterprise(this)">LVMH</span>
+        </div>
+        <button class="btn-cse" id="activateCseBtn" onclick="activateCse()">Activer ma remise CSE</button>
+        <div id="promoStatus" style="margin-top: 12px; min-height: 30px;"></div>
+    </div>
+
+    <div id="productAccessBlock">
+        <div class="section-title">Nos meilleures ventes</div>
+        <div class="product-highlight-grid" id="productGrid">
+            <div class="product-highlight-card disabled-card" id="card-iphone17" onclick="openProductPage('iphone17')">
+                <img src="https://i.ibb.co/1GC4vhNN/IMG-7518.jpg" alt="iPhone 17">
+                <div class="name">iPhone 17</div>
+                <div class="price">99,99 € <span class="old-price">736 €</span></div>
+                <span class="tag">Neuf</span>
+            </div>
+            <div class="product-highlight-card disabled-card" id="card-iphone17pro" onclick="openProductPage('iphone17pro')">
+                <img src="https://i.ibb.co/cGkxx6z/IMG-9005.jpg" alt="iPhone 17 Pro">
+                <div class="name">iPhone 17 Pro</div>
+                <div class="price">119,99 € <span class="old-price">981 €</span></div>
+                <span class="tag">Titane</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="cseBlockedMessage" class="cse-blocked" style="display: block;">
+        <strong>⚠️ EXCLUSIVITÉ RÉSERVÉE AUX BÉNÉFICIAIRES DE LA CSE</strong>
+        <div class="sub">Veuillez sélectionner une entreprise et activer votre remise pour accéder à ces offres.</div>
+    </div>
+
+    <div class="full-width-banner-img" style="margin-top: 8px;">
+        <img src="https://i.ibb.co/67mdpJ6m/IMG-7418-2.webp" alt="Pourquoi choisir Back Market">
+    </div>
+
+    <section class="purple-banner">
+        <h3>Échangez vos appareils inutiles contre de l'argent utile.</h3>
+        <p>Meilleure offre parmi plus de 250 reconditionneurs partenaires.</p>
+        <a href="#" class="btn-black">Vendre mon appareil</a>
+    </section>
+
+    <div class="full-width-banner-img" style="margin-bottom: 24px;">
+        <img src="https://i.ibb.co/nq2D5YG0/IMG-7420.webp" alt="TF1 parle de nous">
+    </div>
+
+    <section class="faq-section">
+        <div class="faq-main-title">Les questions qu'on nous pose le plus souvent</div>
+        <div class="faq-box active">
+            <div class="faq-head">
+                <span>C'est quoi ce site ?</span>
+                <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="3"><polyline points="6 9 12 15 18 9"/></svg>
+            </div>
+            <div class="faq-body">Une place de marché qui sélectionne et certifie des professionnels du reconditionnement technique pour redonner une seconde vie aux produits tech.</div>
+        </div>
+        <div class="faq-box">
+            <div class="faq-head">
+                <span>Pourquoi choisir du reconditionné ?</span>
+                <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="3"><polyline points="6 9 12 15 18 9"/></svg>
+            </div>
+            <div class="faq-body">C'est l'assurance d'avoir un appareil qui fonctionne parfaitement, garanti, jusqu'à 70% moins cher, tout en préservant les ressources de la planète.</div>
+        </div>
+    </section>
+</div>
+
+<div id="viewProductPage" class="app-view">
+    <div class="product-page-body">
+        <div class="gallery-wrap">
+            <div class="heart-action-btn" id="heartToggleBtn" onclick="toggleHeartState()">
+                <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            </div>
+            <div class="gallery-scroller">
+                <div class="gallery-slide">
+                    <img id="productMainScrollerImg" src="" alt="Main View">
+                </div>
+            </div>
+        </div>
+        <div class="details-padding-block">
+            <div id="cseProductBadge"></div>
+            <h1 class="prod-main-title" id="dynamicProductTitle">iPhone 17</h1>
+            <p class="prod-sub-specs" id="dynamicProductSubtext">État Neuf • eSim • 256 Go</p>
+            <div class="rating-block">
+                <span class="rating-star">★</span> <span>4,7/5</span>
+                <span class="rating-count">(4 835 avis)</span>
+            </div>
+            <div style="margin-top:16px; font-size:13px; font-weight:500;">
+                <span style="color: var(--bm-green);">✓</span> Livraison gratuite d'ici le <strong id="deliveryDatesSpan">...</strong>
+            </div>
+            <div class="info-purple-row">
+                <div class="info-purple-card" onclick="openModalDialog('modalRetours')">
+                    <span>📦 Retour gratuit sous 30 jours • 12 mois de garantie</span>
+                    <strong>➔</strong>
+                </div>
+                <div class="info-purple-card" onclick="openModalDialog('modalPacte')">
+                    <span>🛡️ Le Pacte Qualité Back Market</span>
+                    <strong>➔</strong>
+                </div>
+            </div>
+            <div class="selection-group-wrap">
+                <div style="font-weight:800; font-size:14px; margin-bottom:12px;">1. Sélectionner l'état</div>
+                <div class="ui-choice-grid">
+                    <div class="ui-choice-box selected" onclick="backToTopScroll()">
+                        <span class="title">Parfait État</span>
+                        <span class="sub" id="statePriceLabel">99,99 €</span>
+                    </div>
+                    <div class="ui-choice-box disabled" onclick="backToTopScroll()">
+                        <span class="title">Très bon état</span>
+                        <span class="sub">Déjà vendu</span>
+                    </div>
+                    <div class="ui-choice-box disabled" onclick="backToTopScroll()">
+                        <span class="title">Bon état</span>
+                        <span class="sub">Déjà vendu</span>
+                    </div>
+                    <div class="ui-choice-box disabled" onclick="backToTopScroll()">
+                        <span class="title">Stallone</span>
+                        <span class="sub">Déjà vendu</span>
+                    </div>
+                </div>
+            </div>
+            <div class="selection-group-wrap">
+                <div style="font-weight:800; font-size:14px; margin-bottom:12px;">2. Sélectionner la capacité de stockage</div>
+                <img src="https://i.ibb.co/Xk8pdh8L/IMG-8999.jpg" class="selection-group-image" alt="Stockage">
+                <div class="ui-choice-grid">
+                    <div class="ui-choice-box selected" onclick="backToTopScroll()">
+                        <span class="title">256 Go</span>
+                        <span class="sub" id="storagePriceLabel">99,99 €</span>
+                    </div>
+                    <div class="ui-choice-box disabled" onclick="backToTopScroll()">
+                        <span class="title">512 Go</span>
+                        <span class="sub">Déjà vendu</span>
+                    </div>
+                </div>
+            </div>
+            <div class="selection-group-wrap">
+                <div style="font-weight:800; font-size:14px; margin-bottom:12px;">3. Sélectionner un type de SIM</div>
+                <img src="https://i.ibb.co/LhxR2Yjc/IMG-9001.jpg" class="selection-group-image" alt="SIM Type">
+                <div class="ui-choice-grid">
+                    <div class="ui-choice-box selected" onclick="backToTopScroll()">
+                        <span class="title">SIM Physique + eSIM</span>
+                        <span class="sub" id="simPriceLabel">99,99 €</span>
+                    </div>
+                    <div class="ui-choice-box disabled" onclick="backToTopScroll()">
+                        <span class="title">eSIM uniquement</span>
+                        <span class="sub">Déjà vendu</span>
+                    </div>
+                </div>
+            </div>
+            <div class="selection-group-wrap" style="margin-bottom:20px;">
+                <div style="font-weight:800; font-size:14px; margin-bottom:12px;">4. Sélectionner une couleur</div>
+                <div class="ui-choice-grid" id="colorOptionsInjectGrid"></div>
+            </div>
+            <button class="main-buy-button" id="dynamicOrderButton" onclick="triggerCheckoutRedirect()">Commander tout de suite</button>
+            <article class="long-specs-article">
+                <h3>Description technique détaillée du terminal reconditionné</h3>
+                <p>Découvrez l'intégration ultime des standards de connectivité et de traitement algorithmique de l'année 2026. Ce modèle bénéficie d'une architecture système de pointe élaborée pour satisfaire les critères de fluidité, de durabilité environnementale et d'ergonomie matérielle requis par le cahier des charges de la plateforme.</p>
+                <p>Chaque composant interne a été diagnostiqué, testé et certifié conforme par nos ateliers partenaires agréés. La batterie incluse affiche des performances optimales garantissant une autonomie prolongée supérieure aux exigences d'origine. Les capteurs optiques, le dispositif de reconnaissance sécurisé Face ID ainsi que le modem réseau global ont été calibrés pour assurer une réactivité sans faille au quotidien.</p>
+                <p>En choisissant cet appareil reconditionné en usine, vous participez activement à la préservation des ressources naturelles en évitant le gaspillage de composants précieux et l'émission superflue de gaz carboniques associés à l'assemblage de produits neufs, sans aucun compromis sur la performance technologique pure.</p>
+            </article>
+        </div>
+    </div>
+</div>
+
+<div class="bm-modal" id="modalRetours">
+    <div class="bm-modal-content">
+        <span class="modal-close-cross" onclick="closeModalDialog('modalRetours')">✕</span>
+        <h2 class="modal-main-title">Retours et garantie commerciale</h2>
+        <div class="modal-item-row">
+            <div class="modal-item-icon">🔄</div>
+            <div class="modal-item-text">
+                <h4>Pas tellement fan de votre article ?</h4>
+                <p>Oui, non, oui, non, peut-être que oui, finalement non... vous avez 30 jours pour changer d'avis, sans justification.</p>
+            </div>
+        </div>
+        <div class="modal-item-row">
+            <div class="modal-item-icon">✨</div>
+            <div class="modal-item-text">
+                <h4>Retours hyyyper faciles</h4>
+                <p>Contactez-nous via votre compte Back Market pour démarrer une procédure de retour.</p>
+            </div>
+        </div>
+        <div class="modal-item-row">
+            <div class="modal-item-icon">💰</div>
+            <div class="modal-item-text">
+                <h4>Et vous récupérez vos sous</h4>
+                <p>Dès réception de l’article retourné, vous recevrez votre remboursement sous 3 jours ouvrés.</p>
+            </div>
+        </div>
+        <div class="modal-item-row">
+            <div class="modal-item-icon">🛠️</div>
+            <div class="modal-item-text">
+                <h4>Garantie commerciale de 12 mois</h4>
+                <p>Malheur : vous constatez une panne dans la période de garantie commerciale* ? Problème de réseau, de bouton, de caméra, etc. Ouvrez un SAV en 3 clics, on vous répond sous 24 heures.</p>
+            </div>
+        </div>
+        <div class="modal-item-row">
+            <div class="modal-item-icon">🏷️</div>
+            <div class="modal-item-text">
+                <h4>Retour à l’envoyeur gratuit</h4>
+                <p>Utilisez notre étiquette prépayée pour renvoyer votre article. On couvre vos arrières, et vos frais de retour.</p>
+            </div>
+        </div>
+        <div class="modal-item-row">
+            <div class="modal-item-icon">📦</div>
+            <div class="modal-item-text">
+                <h4>Réparation ou remplacement ?</h4>
+                <p>Votre article passera gratuitement par la case réparation ou remplacement (si la réparation n'est pas possible).</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="bm-modal" id="modalPacte">
+    <div class="bm-modal-content">
+        <span class="modal-close-cross" onclick="closeModalDialog('modalPacte')">✕</span>
+        <h2 class="modal-main-title">Reconditionné doit rimer avec sérénité</h2>
+        <div class="modal-item-row">
+            <div class="modal-item-icon">🔬</div>
+            <div class="modal-item-text">
+                <h4>Testé et reconditionné par des pros</h4>
+                <p>Tous les appareils vendus sur la place de marché passent par plusieurs points de contrôle rigoureux.</p>
+            </div>
+        </div>
+        <div class="modal-item-row">
+            <div class="modal-item-icon">🤝</div>
+            <div class="modal-item-text">
+                <h4>Des reconditionneurs vérifiés</h4>
+                <p>Sur Back Market, les reconditionneurs sont soigneusement sélectionnés et contrôlés de manière continue.</p>
+            </div>
+        </div>
+        <div class="modal-item-row">
+            <div class="modal-item-icon">💬</div>
+            <div class="modal-item-text">
+                <h4>Notre Service Client s’occupe de tout</h4>
+                <p>Communication avec le vendeur, retour gratuit sous 30 jours, 12 mois de garantie commerciale : le SAV de Back Market est là pour vous.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer>
+    <div class="footer-co2">Depuis notre création, nos clients ont économisé beaucoup de CO2.</div>
+    <div class="footer-links">
+        <a href="#">À propos de nous</a>
+        <a href="#">Le Pacte Qualité</a>
+        <a href="#">Mentions légales</a>
+        <a href="#">Protection des données</a>
+    </div>
+    <div class="footer-bottom">
+        <span>© 2026 INTERMÉDIAIRE WEB</span>
+        <button class="lang-btn">🇫🇷 France / EUR</button>
+    </div>
+</footer>
+
+<script>
+    let currentActiveModel = 'iphone17';
+    let cseActive = false;
+    let selectedEnterprise = '';
+
+    const modelData = {
+        iphone17: {
+            title: "iPhone 17",
+            price: "99,99 €",
+            oldPrice: "736 €",
+            subtext: "État Neuf • eSim • 256 Go",
+            defaultImg: "https://i.ibb.co/1GC4vhNN/IMG-7518.jpg",
+            link: "https://2wthbd-ws.myshopify.com/cart/58236476031321:1?checkout"
+        },
+        iphone17pro: {
+            title: "iPhone 17 Pro",
+            price: "119,99 €",
+            oldPrice: "981 €",
+            subtext: "Finition Titane Élite • eSim • 256 Go",
+            defaultImg: "https://i.ibb.co/FLnZs8fX/IMG-8994.jpg",
+            link: "https://2wthbd-ws.myshopify.com/cart/58256072638809:1?checkout"
+        }
+    };
+
+    function selectEnterprise(el) {
+        document.querySelectorAll('#enterpriseList span').forEach(s => s.classList.remove('active'));
+        el.classList.add('active');
+        selectedEnterprise = el.dataset.enterprise;
+    }
+
+    function activateCse() {
+        if (!selectedEnterprise) {
+            document.getElementById('promoStatus').innerHTML = '<span style="color:#ff6b6b; font-weight:700;">Veuillez sélectionner une entreprise d\'abord.</span>';
+            return;
+        }
+        cseActive = true;
+        document.getElementById('promoStatus').innerHTML = '<div class="promo-active-badge">✅ PROMOTION ACTIVE - Remise CSE appliquée</div>';
+        document.getElementById('cseBlockedMessage').style.display = 'none';
+        document.getElementById('productAccessBlock').style.display = 'block';
+        document.querySelectorAll('.product-highlight-card').forEach(card => {
+            card.classList.remove('disabled-card');
+        });
+        document.getElementById('cseProductBadge').innerHTML = '<div class="promo-active-badge" style="margin-bottom:10px;">✅ PROFITEZ DE MON CSE - Remise active</div>';
+    }
+
+    function checkCseAccess() {
+        if (!cseActive) {
+            document.getElementById('cseBlockedMessage').style.display = 'block';
+            document.getElementById('productAccessBlock').style.display = 'block';
+            document.querySelectorAll('.product-highlight-card').forEach(card => {
+                card.classList.add('disabled-card');
+            });
+        } else {
+            document.getElementById('cseBlockedMessage').style.display = 'none';
+            document.getElementById('productAccessBlock').style.display = 'block';
+            document.querySelectorAll('.product-highlight-card').forEach(card => {
+                card.classList.remove('disabled-card');
+            });
+        }
+    }
+
+    document.getElementById('closeBanner').addEventListener('click', function() {
+        document.getElementById('topBanner').style.display = 'none';
+    });
+
+    const drawer = document.getElementById('menuDrawer');
+    const cartDrawer = document.getElementById('cartDrawer');
+    const overlay = document.getElementById('menuOverlay');
+
+    document.getElementById('openDrawer').addEventListener('click', function() {
+        drawer.classList.add('open');
+        overlay.classList.add('open');
+    });
+
+    document.getElementById('openCart').addEventListener('click', function() {
+        cartDrawer.classList.add('open');
+        overlay.classList.add('open');
+    });
+
+    function closeAllMenus() {
+        drawer.classList.remove('open');
+        cartDrawer.classList.remove('open');
+        overlay.classList.remove('open');
+    }
+
+    document.getElementById('closeDrawer').addEventListener('click', closeAllMenus);
+    document.getElementById('closeCart').addEventListener('click', closeAllMenus);
+    overlay.addEventListener('click', closeAllMenus);
+
+    document.querySelectorAll('.faq-head').forEach(head => {
+        head.addEventListener('click', () => {
+            head.parentElement.classList.toggle('active');
+        });
+    });
+
+    const swipeContainer = document.getElementById('swipeContainer');
+    const dots = document.querySelectorAll('.dot');
+    if(swipeContainer) {
+        swipeContainer.addEventListener('scroll', () => {
+            const width = swipeContainer.getBoundingClientRect().width;
+            const index = Math.round(swipeContainer.scrollLeft / width);
+            dots.forEach((dot, i) => {
+                if (i === index) dot.classList.add('active');
+                else dot.classList.remove('active');
+            });
+        });
+    }
+
+    const searchInput = document.getElementById('searchInputField');
+    const searchDrop = document.getElementById('searchDropDown');
+
+    searchInput.addEventListener('input', function() {
+        if(this.value.trim().length > 0) {
+            searchDrop.classList.add('active');
+        } else {
+            searchDrop.classList.remove('active');
+        }
+    });
+
+    document.addEventListener('click', function(e) {
+        if(!searchInput.contains(e.target) && !searchDrop.contains(e.target)) {
+            searchDrop.classList.remove('active');
+        }
+    });
+
+    document.getElementById('mainLogoHome').addEventListener('click', function() {
+        document.querySelectorAll('.app-view').forEach(v => v.classList.remove('active'));
+        document.getElementById('viewHomePage').classList.add('active');
+        window.scrollTo(0,0);
+        checkCseAccess();
+    });
+
+    function backToTopScroll() {
+        window.scrollTo(0, 0);
+        document.documentElement.scrollTop = 0;
+        document.body.scrollTop = 0;
+    }
+
+    function toggleHeartState() {
+        document.getElementById('heartToggleBtn').classList.toggle('active');
+    }
+
+    function openModalDialog(modalId) {
+        document.getElementById(modalId).classList.add('open');
+    }
+    function closeModalDialog(modalId) {
+        document.getElementById(modalId).classList.remove('open');
+    }
+
+    function computeDeliveryDates() {
+        const now = new Date();
+        const currentDay = now.getDay();
+        let daysUntilNextMonday = (1 - currentDay + 7) % 7;
+        if (daysUntilNextMonday === 0) daysUntilNextMonday = 7;
+        const nextMonday = new Date(now);
+        nextMonday.setDate(now.getDate() + daysUntilNextMonday);
+        const nextTuesday = new Date(nextMonday);
+        nextTuesday.setDate(nextMonday.getDate() + 1);
+        const options = { day: 'numeric', month: 'long' };
+        const stringMonday = nextMonday.toLocaleDateString('fr-FR', options);
+        const stringTuesday = nextTuesday.toLocaleDateString('fr-FR', options);
+        document.getElementById('deliveryDatesSpan').textContent = `${stringMonday} et le mardi ${stringTuesday}`;
+    }
+
+    function buildColorSelectorsGrid(modelKey) {
+        const gridContainer = document.getElementById('colorOptionsInjectGrid');
+        gridContainer.innerHTML = "";
+        if(modelKey === 'iphone17') {
+            gridContainer.innerHTML = `
+                <div class="ui-choice-box selected" id="opt-col-17-noir" onclick="syncGalleryImage('https://i.ibb.co/1GC4vhNN/IMG-7518.jpg', 'opt-col-17-noir')">
+                    <span class="title">Noir</span>
+                    <span class="sub">99,99 €</span>
+                </div>
+                <div class="ui-choice-box" id="opt-col-17-brume" onclick="syncGalleryImage('https://i.ibb.co/2rn96RS/IMG-9002.jpg', 'opt-col-17-brume')">
+                    <span class="title">Brume</span>
+                    <span class="sub">99,99 €</span>
+                </div>
+                <div class="ui-choice-box" id="opt-col-17-sauge" onclick="syncGalleryImage('https://i.ibb.co/0RPBxYG3/IMG-9003.jpg', 'opt-col-17-sauge')">
+                    <span class="title">Sauge</span>
+                    <span class="sub">99,99 €</span>
+                </div>
+                <div class="ui-choice-box disabled" onclick="backToTopScroll()">
+                    <span class="title">Blanc</span>
+                    <span class="sub" style="color:#EA001B;">Déjà vendu</span>
+                </div>
+                <div class="ui-choice-box disabled" onclick="backToTopScroll()">
+                    <span class="title">Lavande</span>
+                    <span class="sub" style="color:#EA001B;">Déjà vendu</span>
+                </div>
+            `;
+        } else {
+            gridContainer.innerHTML = `
+                <div class="ui-choice-box selected" id="opt-col-pro-bleu" onclick="syncGalleryImage('https://i.ibb.co/cGkxx6z/IMG-9005.jpg', 'opt-col-pro-bleu')">
+                    <span class="title">Bleu intense</span>
+                    <span class="sub">119,99 €</span>
+                </div>
+                <div class="ui-choice-box" id="opt-col-pro-orange" onclick="syncGalleryImage('https://i.ibb.co/xtcTbk6w/IMG-9006.jpg', 'opt-col-pro-orange')">
+                    <span class="title">Orange cosmique</span>
+                    <span class="sub">119,99 €</span>
+                </div>
+                <div class="ui-choice-box" id="opt-col-pro-argent" onclick="syncGalleryImage('https://i.ibb.co/ZzF8xWhs/IMG-9007.jpg', 'opt-col-pro-argent')">
+                    <span class="title">Argent</span>
+                    <span class="sub">119,99 €</span>
+                </div>
+            `;
+        }
+    }
+
+    function syncGalleryImage(targetUrl, targetBoxId) {
+        backToTopScroll();
+        document.getElementById('productMainScrollerImg').src = targetUrl;
+        document.querySelectorAll('#colorOptionsInjectGrid .ui-choice-box').forEach(box => {
+            box.classList.remove('selected');
+        });
+        document.getElementById(targetBoxId).classList.add('selected');
+    }
+
+    function openProductPage(modelKey) {
+        if (!cseActive) {
+            alert('⚠️ EXCLUSIVITÉ RÉSERVÉE AUX BÉNÉFICIAIRES DE LA CSE. Veuillez activer votre remise.');
+            return;
+        }
+        searchDrop.classList.remove('active');
+        currentActiveModel = modelKey;
+        const loader = document.getElementById('loadingOverlay');
+        document.getElementById('loadingText').textContent = "Chargement...";
+        loader.classList.add('visible');
+        setTimeout(() => {
+            const item = modelData[modelKey];
+            document.getElementById('dynamicProductTitle').textContent = item.title;
+            document.getElementById('dynamicProductSubtext').textContent = item.subtext;
+            document.getElementById('productMainScrollerImg').src = item.defaultImg;
+            document.getElementById('statePriceLabel').textContent = item.price;
+            document.getElementById('storagePriceLabel').textContent = item.price;
+            document.getElementById('simPriceLabel').textContent = item.price;
+            buildColorSelectorsGrid(modelKey);
+            computeDeliveryDates();
+            document.getElementById('heartToggleBtn').classList.remove('active');
+            document.getElementById('cseProductBadge').innerHTML = '<div class="promo-active-badge" style="margin-bottom:10px;">✅ PROFITEZ DE MON CSE - Remise active</div>';
+            document.querySelectorAll('.app-view').forEach(v => v.classList.remove('active'));
+            document.getElementById('viewProductPage').classList.add('active');
+            loader.classList.remove('visible');
+            backToTopScroll();
+        }, 450);
+    }
+
+    function triggerCheckoutRedirect() {
+        if (!cseActive) {
+            alert('⚠️ Activation CSE requise pour commander.');
+            return;
+        }
+        const loader = document.getElementById('loadingOverlay');
+        document.getElementById('loadingText').textContent = "Connexion au prestataire de paiement URBAPAY";
+        loader.classList.add('visible');
+        setTimeout(() => {
+            const item = modelData[currentActiveModel];
+            window.location.href = item.link;
+        }, 2000);
+    }
+
+    let itemsCount = 0;
+    const cartCounter = document.getElementById('cartCounter');
+    const cartEmptyView = document.getElementById('cartEmptyView');
+    const cartFullView = document.getElementById('cartFullView');
+
+    function updateCartUI() {
+        if (itemsCount > 0) {
+            cartCounter.textContent = itemsCount;
+            cartCounter.style.display = 'flex';
+            cartEmptyView.classList.remove('active');
+            cartFullView.classList.add('active');
+        } else {
+            cartCounter.style.display = 'none';
+            cartEmptyView.classList.add('active');
+            cartFullView.classList.remove('active');
+        }
+    }
+
+    document.getElementById('fullCartClick').addEventListener('click', () => {
+        itemsCount = 0;
+        updateCartUI();
+    });
+
+    document.getElementById('emptyCartClick').addEventListener('click', () => {
+        closeAllMenus();
+    });
+
+    checkCseAccess();
+</script>
+</body>
+</html>
